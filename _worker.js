@@ -77,14 +77,18 @@ export default {
 
     let response;
     try {
-      response = await fetch(upstream, {
+      response = await fetch(upstream.href, {
         method: request.method,
-        headers: { Authorization: `Bearer ${env.GH_TOKEN}` },
-        redirect: "error",
-        cache: "no-store",
+        headers: { Authorization: `token ${env.GH_TOKEN}` },
+        redirect: "manual",
+        cf: { cacheTtl: 0 },
       });
     } catch {
       return reply("The repository is unavailable.", 502);
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      return reply("The repository returned an unexpected redirect.", 502);
     }
 
     return new Response(request.method === "HEAD" ? null : response.body, {
